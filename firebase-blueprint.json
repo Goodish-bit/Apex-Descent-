@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "CareerProfile": {
+      "title": "CareerProfile",
+      "description": "Cloud-synced downhill biking career progression, bike upgrades, and rider customization for a single user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this career profile."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Rider display callsign (1-24 characters)."
+        },
+        "credits": {
+          "type": "integer",
+          "description": "Available career credits earned from runs."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total career experience points."
+        },
+        "unlockedCourseIds": {
+          "type": "array",
+          "description": "Bounded list of unlocked course IDs (max 15)."
+        },
+        "framePaintId": {
+          "type": "string",
+          "description": "Selected bike frame paint finish ID."
+        },
+        "helmetColorId": {
+          "type": "string",
+          "description": "Selected rider helmet colorway ID."
+        },
+        "gogglesColorId": {
+          "type": "string",
+          "description": "Selected rider goggles tint ID."
+        },
+        "jerseyColorId": {
+          "type": "string",
+          "description": "Selected rider jersey colorway ID."
+        },
+        "glovesColorId": {
+          "type": "string",
+          "description": "Selected rider gloves colorway ID."
+        },
+        "frameLevel": {
+          "type": "integer",
+          "description": "Bike frame upgrade level (1-5)."
+        },
+        "forkLevel": {
+          "type": "integer",
+          "description": "Bike fork upgrade level (1-5)."
+        },
+        "shockLevel": {
+          "type": "integer",
+          "description": "Bike shock upgrade level (1-5)."
+        },
+        "wheelsLevel": {
+          "type": "integer",
+          "description": "Bike wheels and brakes upgrade level (1-5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last synced. Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "callsign",
+        "credits",
+        "xp",
+        "unlockedCourseIds",
+        "framePaintId",
+        "helmetColorId",
+        "gogglesColorId",
+        "jerseyColorId",
+        "glovesColorId",
+        "frameLevel",
+        "forkLevel",
+        "shockLevel",
+        "wheelsLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PersonalBest": {
+      "title": "PersonalBest",
+      "description": "Fastest recorded run for a course and steer assist mode.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this record."
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course identifier (e.g. vesper_pass)."
+        },
+        "assistLevel": {
+          "type": "string",
+          "enum": ["MANUAL", "MEDIUM", "HIGH"],
+          "description": "Steer assist tier used for the run."
+        },
+        "bestTimeMs": {
+          "type": "integer",
+          "description": "Best elapsed finish time in milliseconds including penalties."
+        },
+        "topSpeedKmh": {
+          "type": "number",
+          "description": "Peak speed reached during the best run in km/h."
+        },
+        "longestAirMs": {
+          "type": "integer",
+          "description": "Longest single airborne duration in milliseconds."
+        },
+        "recoveries": {
+          "type": "integer",
+          "description": "Crash recovery count during the best run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first recorded. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated. Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "assistLevel",
+        "bestTimeMs",
+        "topSpeedKmh",
+        "longestAirMs",
+        "recoveries",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CareerProfile" },
+      "description": "Private cloud-synced career profile for each authenticated rider."
+    },
+    "/users/{userId}/personalBests/{recordId}": {
+      "schema": { "$ref": "#/entities/PersonalBest" },
+      "description": "Private per-course, per-assist personal best race records."
+    }
+  }
+}

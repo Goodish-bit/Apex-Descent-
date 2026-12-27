@@ -1,0 +1,6 @@
+{
+  "name": "Apex Descent",
+  "description": "3D first-person downhill mountain biking with realistic suspension physics, 11 global trails, bike upgrades, rider customization, game controller support, offline-first career progression, and optional Google cloud saves.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

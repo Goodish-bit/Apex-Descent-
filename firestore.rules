@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUpgradeLevel(val) {
+      return val is int && val >= 1 && val <= 5;
+    }
+
+    function isValidCareerProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.callsign is string &&
+             data.callsign.size() >= 1 &&
+             data.callsign.size() <= 24 &&
+             data.credits is int &&
+             data.credits >= 0 &&
+             data.credits <= 100000000 &&
+             data.xp is int &&
+             data.xp >= 0 &&
+             data.xp <= 100000000 &&
+             data.unlockedCourseIds is list &&
+             data.unlockedCourseIds.size() >= 1 &&
+             data.unlockedCourseIds.size() <= 15 &&
+             data.unlockedCourseIds[0] is string &&
+             data.framePaintId is string &&
+             data.framePaintId.size() >= 1 &&
+             data.framePaintId.size() <= 32 &&
+             data.helmetColorId is string &&
+             data.helmetColorId.size() >= 1 &&
+             data.helmetColorId.size() <= 32 &&
+             data.gogglesColorId is string &&
+             data.gogglesColorId.size() >= 1 &&
+             data.gogglesColorId.size() <= 32 &&
+             data.jerseyColorId is string &&
+             data.jerseyColorId.size() >= 1 &&
+             data.jerseyColorId.size() <= 32 &&
+             data.glovesColorId is string &&
+             data.glovesColorId.size() >= 1 &&
+             data.glovesColorId.size() <= 32 &&
+             isValidUpgradeLevel(data.frameLevel) &&
+             isValidUpgradeLevel(data.forkLevel) &&
+             isValidUpgradeLevel(data.shockLevel) &&
+             isValidUpgradeLevel(data.wheelsLevel) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidPersonalBest(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.courseId is string &&
+             data.courseId.size() >= 1 &&
+             data.courseId.size() <= 40 &&
+             data.courseId.matches('^[a-z0-9_]+$') &&
+             data.assistLevel in ['MANUAL', 'MEDIUM', 'HIGH'] &&
+             data.bestTimeMs is int &&
+             data.bestTimeMs > 0 &&
+             data.bestTimeMs <= 3600000 &&
+             (data.topSpeedKmh is float || data.topSpeedKmh is int) &&
+             data.topSpeedKmh >= 0 &&
+             data.topSpeedKmh <= 250 &&
+             data.longestAirMs is int &&
+             data.longestAirMs >= 0 &&
+             data.longestAirMs <= 60000 &&
+             data.recoveries is int &&
+             data.recoveries >= 0 &&
+             data.recoveries <= 999 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'callsign', 'credits', 'xp', 'unlockedCourseIds',
+                         'framePaintId', 'helmetColorId', 'gogglesColorId', 'jerseyColorId',
+                         'glovesColorId', 'frameLevel', 'forkLevel', 'shockLevel', 'wheelsLevel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'callsign', 'credits', 'xp', 'unlockedCourseIds',
+                         'framePaintId', 'helmetColorId', 'gogglesColorId', 'jerseyColorId',
+                         'glovesColorId', 'frameLevel', 'forkLevel', 'shockLevel', 'wheelsLevel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCareerProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidCareerProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'callsign', 'credits', 'xp', 'unlockedCourseIds',
+                         'framePaintId', 'helmetColorId', 'gogglesColorId', 'jerseyColorId',
+                         'glovesColorId', 'frameLevel', 'forkLevel', 'shockLevel', 'wheelsLevel',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /personalBests/{recordId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'assistLevel', 'bestTimeMs',
+                           'topSpeedKmh', 'longestAirMs', 'recoveries', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'assistLevel', 'bestTimeMs',
+                           'topSpeedKmh', 'longestAirMs', 'recoveries', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPersonalBest(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         isValidPersonalBest(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().courseId == existing().courseId &&
+                         incoming().assistLevel == existing().assistLevel &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bestTimeMs', 'topSpeedKmh', 'longestAirMs', 'recoveries', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+      }
+    }
+  }
+}
