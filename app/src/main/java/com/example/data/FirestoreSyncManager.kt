@@ -158,6 +158,17 @@ class FirestoreSyncManager(context: Context) {
         auth?.removeAuthStateListener(listener)
     }
 
+    @Suppress("DiscouragedApi")
+    private fun resolveWebClientId(context: Context): String? {
+        val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+        if (resId == 0) return null
+        return try {
+            context.getString(resId).takeIf { it.isNotBlank() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun attemptAutoSignIn(
         activityContext: Context,
         scope: CoroutineScope,
@@ -168,10 +179,9 @@ class FirestoreSyncManager(context: Context) {
             onSuccess(); return
         }
         val activity = activityContext.findActivity() ?: run { onUnauthenticated(); return }
-        val clientId = try {
-            activityContext.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            onUnauthenticated(); return
+        val clientId = resolveWebClientId(activityContext) ?: run {
+            onUnauthenticated()
+            return
         }
         val credentialManager = CredentialManager.create(activityContext)
         val googleIdOption = GetGoogleIdOption.Builder()
@@ -207,10 +217,8 @@ class FirestoreSyncManager(context: Context) {
             onError("Unable to launch Google Sign-In without an Activity context.")
             return
         }
-        val clientId = try {
-            activityContext.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            onError("Google Sign-In configuration missing.")
+        val clientId = resolveWebClientId(activityContext) ?: run {
+            onError("Cloud save is unavailable in this build (missing Firebase config). Progress stays saved offline.")
             return
         }
         val credentialManager = CredentialManager.create(activityContext)
