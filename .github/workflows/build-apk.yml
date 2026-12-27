@@ -86,14 +86,38 @@ jobs:
             fi
           fi
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          if [ -f "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "Using repository Gradle wrapper"
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            echo "Gradle wrapper missing; downloading Gradle 9.3.1 directly"
+            GRADLE_VERSION="9.3.1"
+            GRADLE_URL="https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+            curl -fsSL "$GRADLE_URL" -o /tmp/gradle.zip
+            rm -rf /tmp/gradle-dist
+            mkdir -p /tmp/gradle-dist
+            unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+            rm -f /tmp/gradle.zip
+            GRADLE_BIN="$(find /tmp/gradle-dist -maxdepth 3 -path '*/bin/gradle' -type f | head -n1)"
+            if [ -z "$GRADLE_BIN" ]; then
+              echo "Failed to locate downloaded gradle binary!"
+              exit 1
+            fi
+            "$GRADLE_BIN" :app:assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
