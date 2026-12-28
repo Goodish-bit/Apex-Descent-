@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.app.ActivityManager
+import android.content.Context
 import android.opengl.GLSurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -93,6 +95,10 @@ fun PreRaceBriefingScreen(
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val glViewRef = remember { mutableStateOf<GLSurfaceView?>(null) }
+    val useEs3 = remember(context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        (am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x30000
+    }
 
     DisposableEffect(courseId) {
         onDispose { glViewRef.value?.onPause() }
@@ -105,9 +111,15 @@ fun PreRaceBriefingScreen(
                 factory = {
                     val spline = CourseSpline(course)
                     val physics = PhysicsEngine(spline, assist, career.upgrades)
-                    val renderer = TrailGLRenderer(spline, physics, settings.graphicsQuality, previewOnly = true)
+                    val renderer = TrailGLRenderer(
+                        spline = spline,
+                        physics = physics,
+                        quality = settings.graphicsQuality,
+                        previewOnly = true,
+                        useEs3 = useEs3
+                    )
                     GLSurfaceView(context).apply {
-                        setEGLContextClientVersion(2)
+                        setEGLContextClientVersion(if (useEs3) 3 else 2)
                         setRenderer(renderer)
                         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
                         glViewRef.value = this

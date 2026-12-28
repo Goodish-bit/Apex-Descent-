@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.app.ActivityManager
+import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -120,8 +122,24 @@ fun GameplayScreen(
     var touchSkid by remember { mutableStateOf(false) }
 
     val glViewRef = remember { mutableStateOf<GLSurfaceView?>(null) }
+    val useEs3 = remember(context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        (am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x30000
+    }
+    val paintColor = remember(career.framePaintId) {
+        val c = CourseCatalog.paintById(career.framePaintId).color
+        floatArrayOf(c.red, c.green, c.blue)
+    }
+    val gloveColor = remember(career.riderGear.glovesColorId) {
+        val c = CourseCatalog.glovesById(career.riderGear.glovesColorId).color
+        floatArrayOf(c.red, c.green, c.blue)
+    }
+    val jerseyColor = remember(career.riderGear.jerseyColorId) {
+        val c = CourseCatalog.jerseyById(career.riderGear.jerseyColorId).color
+        floatArrayOf(c.red, c.green, c.blue)
+    }
 
-    val renderer = remember(spline, physics, settings.graphicsQuality) {
+    val renderer = remember(spline, physics, settings.graphicsQuality, career.framePaintId, career.riderGear.glovesColorId, career.riderGear.jerseyColorId, career.upgrades.forkLevel, useEs3) {
         TrailGLRenderer(
             spline = spline,
             physics = physics,
@@ -163,7 +181,12 @@ fun GameplayScreen(
                 if (ev.finish) {
                     audio.triggerFinish()
                 }
-            }
+            },
+            framePaintColor = paintColor,
+            gloveColor = gloveColor,
+            jerseyColor = jerseyColor,
+            forkLevel = career.upgrades.forkLevel,
+            useEs3 = useEs3
         )
     }
 
@@ -211,7 +234,7 @@ fun GameplayScreen(
             AndroidView(
                 factory = {
                     GLSurfaceView(context).apply {
-                        setEGLContextClientVersion(2)
+                        setEGLContextClientVersion(if (useEs3) 3 else 2)
                         setRenderer(renderer)
                         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
                         glViewRef.value = this
